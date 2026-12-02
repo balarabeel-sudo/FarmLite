@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, CSSProperties, ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../AuthContext'
 import Icon from '../Icons'
@@ -110,10 +110,15 @@ export default function FarmBotPage() {
   const [loading, setLoading] = useState(!warmStart)
   const [netError, setNetError] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>(warmStart && memory.chatId ? (memory.messages[memory.chatId] || []) : [])
-  const [draft, setDraft] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  // A scan result can open FarmBot with a ready question (?ask=...); it is placed in the box, not sent.
+  const [draft, setDraft] = useState(() => (searchParams.get('ask') || '').slice(0, 1500))
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [sending, setSending] = useState(false)
   const [statusText, setStatusText] = useState('')
+  useEffect(() => {
+    if (searchParams.get('ask')) setSearchParams({}, { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [feedback, setFeedback] = useState<Record<string, Feedback>>({})
   const [reasonFor, setReasonFor] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -595,7 +600,7 @@ export default function FarmBotPage() {
   if (netError) {
     return (
       <div style={shell}>
-        <Header onMenu={() => setDrawerOpen(true)} onNew={newChat} onFarm={() => setFarmSheetOpen(true)} />
+        <Header onMenu={() => setDrawerOpen(true)} onNew={newChat} onFarm={() => setFarmSheetOpen(true)} onScan={() => navigate('/farmbot/scan')} />
         <div style={{ flex: 1, overflowY: 'auto' }}>
           <NetworkError onRetry={() => (chatId ? loadMessages(chatId) : init())} />
         </div>
@@ -614,7 +619,7 @@ export default function FarmBotPage() {
         @keyframes fbRise { from { transform: translateY(100%) } to { transform: translateY(0) } }
       `}</style>
 
-      <Header onMenu={() => setDrawerOpen(true)} onNew={newChat} onFarm={() => setFarmSheetOpen(true)} />
+      <Header onMenu={() => setDrawerOpen(true)} onNew={newChat} onFarm={() => setFarmSheetOpen(true)} onScan={() => navigate('/farmbot/scan')} />
 
       {/* Messages (the only scrolling area) */}
       <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -1107,7 +1112,7 @@ function WeatherBlock({ w }: { w: WeatherData }) {
   )
 }
 
-function Header({ onMenu, onNew, onFarm }: { onMenu: () => void; onNew: () => void; onFarm: () => void }) {
+function Header({ onMenu, onNew, onFarm, onScan }: { onMenu: () => void; onNew: () => void; onFarm: () => void; onScan: () => void }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: '12px', padding: 'calc(12px + env(safe-area-inset-top, 0px)) 14px 12px',
@@ -1119,6 +1124,9 @@ function Header({ onMenu, onNew, onFarm }: { onMenu: () => void; onNew: () => vo
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
         <Icon name="robot" size={20} color={COLORS.green} />
         <p style={{ fontSize: '16px', fontWeight: 800, color: COLORS.text }}>FarmBot</p>
+      </div>
+      <div onClick={onScan} role="button" aria-label="FarmBot Scan" style={{ cursor: 'pointer', display: 'flex', padding: '4px' }}>
+        <Icon name="camera" size={21} color={COLORS.green} />
       </div>
       <div onClick={onFarm} role="button" aria-label="My farm details" style={{ cursor: 'pointer', display: 'flex', padding: '4px' }}>
         <Icon name="leaf" size={21} color={COLORS.green} />

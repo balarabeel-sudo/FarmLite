@@ -37,6 +37,7 @@ const NAV: NavGroup[] = [
       { label: 'Videos', path: '/admin/videos', permission: 'videos.view' },
       { label: 'Equipment', path: '/admin/equipment', permission: 'equipment.view' },
       { label: 'FarmBot', path: '/admin/farmbot', permission: 'farmbot.view_analytics' },
+      { label: 'FarmBot Scan', path: '/admin/farmbot/scans', permission: 'farmbot.view_analytics' },
       { label: 'Farm Desk', path: '/admin/farm-desk', permission: 'trade_desk.view' },
       { label: 'Wallet & Escrow', path: '/admin/wallet', permission: 'wallet.view' },
       { label: 'Exchange Rates', path: '/admin/exchange-rates', permission: 'wallet.view' },
@@ -127,7 +128,7 @@ export default function AdminLayout({ children, title }: { children: ReactNode; 
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  end={item.path === '/admin' || item.path === '/admin/ads'}
+                  end={item.path === '/admin' || item.path === '/admin/ads' || item.path === '/admin/farmbot'}
                   onClick={() => setSidebarOpen(false)}
                   style={({ isActive }) => ({
                     display: 'block', padding: '9px 10px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,

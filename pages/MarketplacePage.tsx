@@ -84,7 +84,7 @@ export default function MarketplacePage() {
   const [unread, setUnread] = useState(0)
   const [inbox, setInbox] = useState<{ listing?: string | null; buyer?: string | null } | null>(null)
 
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => (searchParams.get('q') || '').slice(0, 80))
   const [filter, setFilter] = useState<CategoryFilter>((searchParams.get('category') as CategoryFilter) || 'all')
   const [mineOnly, setMineOnly] = useState(searchParams.get('mine') === '1')
   const [hasMore, setHasMore] = useState(false)

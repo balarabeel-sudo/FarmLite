@@ -30,11 +30,15 @@ import MessagesPage from './pages/MessagesPage'
 import NotificationsPage from './pages/NotificationsPage'
 import NotificationSettingsPage from './pages/NotificationSettingsPage'
 import FarmBotPage from './pages/FarmBotPage'
+import ScanPage from './pages/ScanPage'
+import ScanResultPage from './pages/ScanResultPage'
+import ScanHistoryPage from './pages/ScanHistoryPage'
 import CreatePostPage from './pages/CreatePostPage'
 import PostPage from './pages/PostPage'
 import VideoUploadPage from './pages/VideoUploadPage'
 import VideosPage from './pages/VideosPage'
 import AdminVideosPage from './admin/pages/VideosPage'
+import AdminScanOutbreaksPage from './admin/pages/ScanOutbreaksPage'
 import SearchPage from './pages/SearchPage'
 import CompanyDetailsPage from './pages/CompanyDetailsPage'
 import CompanyRegisterPage from './pages/CompanyRegisterPage'
@@ -290,6 +294,30 @@ function App() {
               element={
                 <ProtectedRoute>
                   <FarmBotPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/farmbot/scan"
+              element={
+                <ProtectedRoute>
+                  <ScanPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/farmbot/scan/:id"
+              element={
+                <ProtectedRoute>
+                  <ScanResultPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/farmbot/scans"
+              element={
+                <ProtectedRoute>
+                  <ScanHistoryPage />
                 </ProtectedRoute>
               }
             />
@@ -710,6 +738,16 @@ function App() {
                 <ProtectedRoute>
                   <AdminProtectedRoute requirePermission="reports.view">
                     <AdminReportsPage />
+                  </AdminProtectedRoute>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/farmbot/scans"
+              element={
+                <ProtectedRoute>
+                  <AdminProtectedRoute requirePermission="farmbot.view_analytics">
+                    <AdminScanOutbreaksPage />
                   </AdminProtectedRoute>
                 </ProtectedRoute>
               }
