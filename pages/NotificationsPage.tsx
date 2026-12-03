@@ -20,7 +20,7 @@ const COLORS = {
 
 type Notification = {
   id: string
-  category: 'message' | 'like' | 'comment' | 'follow' | 'marketplace' | 'general' | 'farm_desk' | 'activity' | 'farm_weather' | 'market_digest'
+  category: 'message' | 'like' | 'comment' | 'follow' | 'marketplace' | 'general' | 'farm_desk' | 'activity' | 'farm_weather' | 'market_digest' | 'farmbot_scan'
   title: string
   body: string | null
   link: string | null
@@ -39,6 +39,7 @@ const CATEGORY_ICON: Record<string, string> = {
   farm_desk: 'leaf',
   farm_weather: 'leaf',
   market_digest: 'cart',
+  farmbot_scan: 'camera',
 }
 
 export default function NotificationsPage() {

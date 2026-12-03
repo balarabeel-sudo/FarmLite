@@ -12,6 +12,7 @@ export const NOTIFICATION_CATEGORIES: { key: string; label: string; hint: string
   { key: 'marketplace', label: 'Marketplace and orders', hint: 'Questions about your listings, orders, payments' },
   { key: 'farm_desk', label: 'Farm Desk', hint: 'Updates on your Farm Desk requests' },
   { key: 'farm_weather', label: 'Farm weather alerts', hint: 'Heavy rain, extreme heat and spraying windows at your farm or business location' },
+  { key: 'farmbot_scan', label: 'FarmBot Scan reminders', hint: 'A reminder to scan again a few days after a scan found a problem' },
   { key: 'market_digest', label: 'Market updates', hint: 'Weekly summary of what is most ordered and listed on Farmxie (agribusiness accounts)' },
   { key: 'general', label: 'Announcements', hint: 'Updates and announcements from Farmxie' },
 ]
