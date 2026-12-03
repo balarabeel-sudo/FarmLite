@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../supabaseClient'
 import AdminLayout from '../AdminLayout'
+import OutbreakAlerts from '../OutbreakAlerts'
 
 // Admin > FarmBot Scan: outbreak map (totals only, never individual people) and FarmBot access limits.
 
@@ -178,6 +179,8 @@ export default function ScanOutbreaksPage() {
 
         {error && <div className="so-err">{error}</div>}
 
+        <OutbreakAlerts />
+
         <div className="so-cards">
           <div className="so-card"><p className="l">Scans</p><p className="v">{t?.scans ?? '–'}</p></div>
           <div className="so-card"><p className="l">Problems found</p><p className="v">{t?.problems ?? '–'}</p></div>
@@ -248,7 +251,7 @@ export default function ScanOutbreaksPage() {
               })}
             </div>
             <div style={{ marginTop: 14, padding: 12, background: A.greenTint, borderRadius: 10, fontSize: 12.5, color: A.greenDark, lineHeight: 1.5 }}>
-              To warn farmers in an affected area, send an announcement from the Notifications page.
+              Open alerts above can warn farmers in one state with one tap. For other announcements, use the Notifications page.
               <div><button className="so-btn" style={{ marginTop: 8 }} onClick={() => navigate('/admin/notifications')}>Open Notifications</button></div>
             </div>
           </div>
