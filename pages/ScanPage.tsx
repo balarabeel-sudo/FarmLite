@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../AuthContext'
 import Icon from '../Icons'
@@ -8,7 +8,9 @@ import { isPermissionError, removeFarmbotPhotos, uploadFarmbotPhotos } from '../
 import { KINDS, fetchScanUsage, kindInfo, runScan } from '../scanShared'
 import type { ScanKind, ScanUsage } from '../scanShared'
 
-type Pic = { id: string; file: File; url: string }
+// file = a new photo picked here; path = a photo already uploaded (sent over from a FarmBot chat)
+type Pic = { id: string; file?: File; path?: string; url: string }
+type FromChat = { paths?: string[]; urls?: string[]; note?: string }
 
 const CSS = `
 .scan{min-height:100vh;background:var(--fx-bg);color:var(--fx-text);padding-bottom:110px}
@@ -64,14 +66,25 @@ export default function ScanPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [params] = useSearchParams()
+  const routeState = (useLocation().state || null) as FromChat | null
   const followupOf = params.get('followup')
   const presetKind = params.get('kind') as ScanKind | null
 
   const [kind, setKind] = useState<ScanKind | null>(presetKind && KINDS.some((k) => k.kind === presetKind) ? presetKind : null)
   const [step, setStep] = useState<1 | 2 | 3>(presetKind ? 2 : 1)
-  const [pics, setPics] = useState<Pic[]>([])
+  const [pics, setPics] = useState<Pic[]>(() => {
+    const paths = Array.isArray(routeState?.paths) ? routeState!.paths : []
+    const urls = Array.isArray(routeState?.urls) ? routeState!.urls : []
+    return paths.slice(0, 5).map((path, i) => ({ id: `chat-${i}`, path, url: urls[i] || '' })).filter((p) => !!p.url)
+  })
+  const fromChat = pics.some((p) => !!p.path)
   const [subject, setSubject] = useState(params.get('subject') || '')
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useState<Record<string, string>>(() => {
+    const note = (routeState?.note || '').trim()
+    const init: Record<string, string> = {}
+    if (note) init['Question asked in chat'] = note.slice(0, 300)
+    return init
+  })
   const [location, setLocation] = useState('')
   const [usage, setUsage] = useState<ScanUsage | null>(null)
   const [busy, setBusy] = useState(false)
@@ -92,7 +105,7 @@ export default function ScanPage() {
     })
   }, [user])
 
-  useEffect(() => () => { pics.forEach((p) => URL.revokeObjectURL(p.url)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { pics.forEach((p) => { if (p.file) URL.revokeObjectURL(p.url) }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!busy) return
@@ -117,7 +130,7 @@ export default function ScanPage() {
 
   const removePic = (id: string) => setPics((cur) => {
     const p = cur.find((x) => x.id === id)
-    if (p) URL.revokeObjectURL(p.url)
+    if (p?.file) URL.revokeObjectURL(p.url)
     return cur.filter((x) => x.id !== id)
   })
 
@@ -126,22 +139,26 @@ export default function ScanPage() {
     setBusy(true)
     setError('')
     setUpgrade(false)
-    let paths: string[] = []
+    // Photos from the chat are already uploaded (and must be kept for the chat); only new ones are uploaded now.
+    const kept = pics.map((p) => p.path).filter((p): p is string => !!p && p.startsWith(`${user.id}/`))
+    let added: string[] = []
     try {
-      paths = await uploadFarmbotPhotos(user.id, pics.map((p) => p.file))
+      const files = pics.map((p) => p.file).filter((f): f is File => !!f)
+      if (files.length > 0) added = await uploadFarmbotPhotos(user.id, files)
     } catch (e) {
       setBusy(false)
       if (isPermissionError(e)) { setUpgrade(true); setError('FarmBot Scan is a Premium feature. Upgrade to Premium to scan photos.') }
       else setError('Your photos could not be uploaded. Check your connection and try again.')
       return
     }
-    const res = await runScan({ kind, image_paths: paths, subject: subject.trim(), answers, location: location.trim(), followup_of: followupOf })
+    const paths = [...kept, ...added]
+    const res = await runScan({ kind, image_paths: paths, keep_paths: kept, subject: subject.trim(), answers, location: location.trim(), followup_of: followupOf })
     if (res.id) {
       navigate(`/farmbot/scan/${res.id}`, { replace: true })
       return
     }
     // The server removes photos on its own errors; a network failure may leave them, so clean up here too.
-    if (res.code === 'network') await removeFarmbotPhotos(paths)
+    if (res.code === 'network') await removeFarmbotPhotos(added)
     setBusy(false)
     if (res.code === 'scan_premium' || (res.code === 'scan_limit' && res.usage && !res.usage.premium)) setUpgrade(true)
     if (res.usage) setUsage(res.usage)
@@ -181,10 +198,12 @@ export default function ScanPage() {
           <>
             <div className="scan-hero">
               <h2>What do you want to scan?</h2>
-              <p>Take clear photos and FarmBot will check for diseases, pests and problems, or tell you what a product is.</p>
+              <p>{fromChat
+                ? `Your ${pics.length === 1 ? 'photo' : `${pics.length} photos`} from the chat will be used. Choose what it shows for a full report.`
+                : 'Take clear photos and FarmBot will check for diseases, pests and problems, or tell you what a product is.'}</p>
             </div>
             {KINDS.map((k) => (
-              <button key={k.kind} className="scan-kind" onClick={() => { setKind(k.kind); setAnswers({}); setStep(2) }}>
+              <button key={k.kind} className="scan-kind" onClick={() => { setKind(k.kind); setAnswers((cur) => { const q = cur['Question asked in chat']; const next: Record<string, string> = {}; if (q) next['Question asked in chat'] = q; return next }); setStep(2) }}>
                 <span className="ic"><Icon name={k.icon} size={24} color="#16A34A" /></span>
                 <span style={{ flex: 1 }}>
                   <h3>{k.title}</h3>

@@ -135,6 +135,7 @@ export type ScanResponse = { id?: string; result?: ScanResult; usage?: ScanUsage
 export async function runScan(body: {
   kind: ScanKind
   image_paths: string[]
+  keep_paths?: string[] // photos that belong to a chat and must not be deleted if the scan fails
   subject?: string
   answers?: Record<string, string>
   location?: string

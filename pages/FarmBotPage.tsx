@@ -34,6 +34,7 @@ type ChatMessage = {
   role: 'user' | 'assistant'
   message: string
   images?: string[]
+  paths?: string[] // storage paths of the photos (used to send them to FarmBot Scan)
   uploading?: boolean
   extras?: Extras | null
   streaming?: boolean
@@ -204,6 +205,7 @@ export default function FarmBotPage() {
       role: r.role,
       message: r.message,
       images: (r.image_paths || []).map((p) => signed[p]).filter(Boolean),
+      paths: (r.image_paths || []).filter((p) => !!signed[p]),
       extras: r.role === 'assistant' ? r.cards : null,
     })))
     setLoading(false)
@@ -425,7 +427,7 @@ export default function FarmBotPage() {
     }
 
     // Photos are uploaded: the bubble stops showing the "sending" shade
-    if (!isRetry) setMessages((prev) => prev.map((m, i) => (i === prev.length - 1 && m.uploading ? { ...m, uploading: false } : m)))
+    if (!isRetry) setMessages((prev) => prev.map((m, i) => (i === prev.length - 1 && m.uploading ? { ...m, uploading: false, paths: imagePaths } : m)))
 
     // The answer is written live: text arrives in small pieces and is shown as it comes
     // (grouped once per screen frame so the phone is not redrawn for every word).
@@ -658,6 +660,11 @@ export default function FarmBotPage() {
               )}
               {m.role === 'assistant' && m.extras && !m.streaming && (m.extras.items?.length > 0 || m.extras.farm_desk || !!m.extras.weather) && (
                 <ExtrasBlock extras={m.extras} onOpen={(path) => navigate(path)} />
+              )}
+              {m.role === 'assistant' && !m.streaming && idx > 0 && messages[idx - 1].role === 'user' && (messages[idx - 1].paths?.length || 0) > 0 && (
+                <ScanSuggest onOpen={() => navigate('/farmbot/scan', {
+                  state: { paths: messages[idx - 1].paths, urls: messages[idx - 1].images, note: messages[idx - 1].message },
+                })} />
               )}
               {m.role === 'assistant' && idx === messages.length - 1 && !sending && !m.streaming && !limitReached && (m.extras?.followups?.length || 0) > 0 && (
                 <FollowupChips items={m.extras!.followups!} onPick={(q) => send(q)} />
@@ -910,6 +917,25 @@ function FormattedText({ text }: { text: string }) {
         }
         return <div key={i} style={{ marginTop: '2px' }}>{renderInline(line)}</div>
       })}
+    </div>
+  )
+}
+
+// Shown under an answer to a photo question: offers a full, structured FarmBot Scan report of the same photos.
+function ScanSuggest({ onOpen }: { onOpen: () => void }) {
+  return (
+    <div onClick={onOpen} role="button" style={{
+      display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', alignSelf: 'flex-start', maxWidth: '88%',
+      background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: '14px', padding: '10px 12px', marginTop: '-2px',
+    }}>
+      <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'var(--fx-tint-green)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <Icon name="camera" size={18} color={COLORS.green} />
+      </div>
+      <div style={{ flex: 1 }}>
+        <p style={{ fontSize: '12.5px', fontWeight: 800, color: COLORS.text }}>Get a full Scan report</p>
+        <p style={{ fontSize: '11.5px', color: COLORS.textMuted, marginTop: '1px' }}>Diagnosis, confidence, steps to take and a saved record</p>
+      </div>
+      <Icon name="chevronRight" size={16} color={COLORS.textMuted} />
     </div>
   )
 }
