@@ -109,7 +109,7 @@ export default function ScanResultPage() {
       <div className="sr-top">
         <button className="sr-icon" onClick={() => navigate('/farmbot/scans')} aria-label="Back"><Icon name="arrowLeft" size={22} color="var(--fx-text)" /></button>
         <h1>Scan result</h1>
-        <button className="sr-icon" onClick={() => navigate('/farmbot/scan')} aria-label="New scan"><Icon name="camera" size={21} color="#16A34A" /></button>
+        <button className="sr-icon" onClick={() => navigate('/farmbot/scan')} aria-label="New scan"><Icon name="scan" size={21} color="#16A34A" /></button>
       </div>
 
       <div className="sr-body">
@@ -181,7 +181,7 @@ export default function ScanResultPage() {
                   </button>
                 ) : (
                   <button className="sr-act" onClick={() => navigate('/farmbot/scan?kind=product')}>
-                    <Icon name="camera" size={20} color="#16A34A" /><b>Scan another</b><span>Identify another item</span>
+                    <Icon name="scan" size={20} color="#16A34A" /><b>Scan another</b><span>Identify another item</span>
                   </button>
                 )}
                 {r.market_search && (

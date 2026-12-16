@@ -86,7 +86,7 @@ export default function ScanHistoryPage() {
       <div className="sh-top">
         <button className="sh-icon" onClick={() => navigate('/farmbot')} aria-label="Back"><Icon name="arrowLeft" size={22} color="var(--fx-text)" /></button>
         <h1>My scans</h1>
-        <button className="sh-icon" onClick={() => navigate('/farmbot/scan')} aria-label="New scan"><Icon name="camera" size={21} color="#16A34A" /></button>
+        <button className="sh-icon" onClick={() => navigate('/farmbot/scan')} aria-label="New scan"><Icon name="scan" size={21} color="#16A34A" /></button>
       </div>
       <div className="sh-body">
         <div className="sh-chips">
@@ -100,7 +100,7 @@ export default function ScanHistoryPage() {
         {state === 'error' && <NetworkError onRetry={load} />}
         {state === 'ready' && rows.length === 0 && (
           <div className="sh-empty">
-            <Icon name="camera" size={40} color="#16A34A" />
+            <Icon name="scan" size={40} color="#16A34A" />
             <h3>No scans yet</h3>
             <p>Take a photo of a sick animal, a crop problem or any farm product and FarmBot will tell you what it is.</p>
             <button className="sh-btn" onClick={() => navigate('/farmbot/scan')}>Start a scan</button>

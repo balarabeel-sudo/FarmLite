@@ -57,7 +57,7 @@ type Chat = {
   pinned_at: string | null
 }
 
-type Usage = { used: number; limit: number; premium: boolean; photos?: number }
+type Usage = { used: number; limit: number; premium: boolean; photos?: number; trial?: boolean }
 type Attachment = { id: string; file: File; url: string }
 type Notice = { kind: 'network' | 'limit' | 'generic'; text: string; retry?: string; upgrade?: boolean }
 
@@ -360,11 +360,15 @@ export default function FarmBotPage() {
     e.target.value = ''
     if (picked.length === 0) return
     const room = maxPhotos - attachments.length
-    if (room <= 0) {
+    // Free users never see the numbers: going over simply means the limit is reached
+    if (usage?.trial && picked.length > room) {
+      setNotice({ kind: 'limit', text: FARMBOT_PHOTO_PREMIUM_TEXT, upgrade: true })
+      if (room <= 0) return
+    } else if (room <= 0) {
       setNotice({ kind: 'generic', text: `You can attach up to ${maxPhotos} photos per question.` })
       return
     }
-    if (picked.length > room) setNotice({ kind: 'generic', text: `You can attach up to ${maxPhotos} photos per question.` })
+    if (!usage?.trial && picked.length > room) setNotice({ kind: 'generic', text: `You can attach up to ${maxPhotos} photos per question.` })
     const take = picked.slice(0, room)
     setAttachments((prev) => [...prev, ...take.map((file) => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, file, url: URL.createObjectURL(file) }))])
   }
@@ -537,7 +541,8 @@ export default function FarmBotPage() {
     if (data?.code === 'photos_premium' || data?.code === 'too_many_photos' || data?.code === 'photo_error') {
       dropPhotos()
       restore()
-      setNotice({ kind: 'limit', text: data.error, upgrade: data.code === 'photos_premium' })
+      const overFree = data.code === 'photos_premium' || (data.code === 'too_many_photos' && !!usage?.trial)
+      setNotice({ kind: 'limit', text: overFree ? FARMBOT_PHOTO_PREMIUM_TEXT : data.error, upgrade: overFree })
       return
     }
 
@@ -563,6 +568,10 @@ export default function FarmBotPage() {
     }
 
     if (data.usage) setUsage(data.usage)
+    // The free photo allowance is counted when the answer is saved, so read it again
+    if (imagePaths.length > 0) {
+      supabase.rpc('farmbot_usage').then(({ data: u }) => { if (u && typeof (u as any).used === 'number') setUsage(u as Usage) })
+    }
     if (data.conversation_id && data.conversation_id !== chatId) setChatId(data.conversation_id)
     const finalMsg: ChatMessage = { id: streamId, dbId: data.assistant_message_id || undefined, role: 'assistant', message: data.reply, extras: data.extras || null }
     setMessages((prev) => {
@@ -929,7 +938,7 @@ function ScanSuggest({ onOpen }: { onOpen: () => void }) {
       background: COLORS.card, border: `1px solid ${COLORS.border}`, borderRadius: '14px', padding: '10px 12px', marginTop: '-2px',
     }}>
       <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'var(--fx-tint-green)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <Icon name="camera" size={18} color={COLORS.green} />
+        <Icon name="scan" size={18} color={COLORS.green} />
       </div>
       <div style={{ flex: 1 }}>
         <p style={{ fontSize: '12.5px', fontWeight: 800, color: COLORS.text }}>Get a full Scan report</p>
@@ -1152,7 +1161,7 @@ function Header({ onMenu, onNew, onFarm, onScan }: { onMenu: () => void; onNew: 
         <p style={{ fontSize: '16px', fontWeight: 800, color: COLORS.text }}>FarmBot</p>
       </div>
       <div onClick={onScan} role="button" aria-label="FarmBot Scan" style={{ cursor: 'pointer', display: 'flex', padding: '4px' }}>
-        <Icon name="camera" size={21} color={COLORS.green} />
+        <Icon name="scan" size={21} color={COLORS.green} />
       </div>
       <div onClick={onFarm} role="button" aria-label="My farm details" style={{ cursor: 'pointer', display: 'flex', padding: '4px' }}>
         <Icon name="leaf" size={21} color={COLORS.green} />

@@ -10,7 +10,7 @@ const MAX_SIDE = 1280
 
 export const FARMBOT_BUSY_TEXT = 'FarmBot is very busy right now. Please try again later.'
 export const FARMBOT_FREE_LIMIT_TEXT = "You've reached today's free FarmBot limit. Upgrade to Premium to keep chatting."
-export const FARMBOT_PHOTO_PREMIUM_TEXT = 'Photo questions are a Premium feature. Upgrade to send photos to FarmBot.'
+export const FARMBOT_PHOTO_PREMIUM_TEXT = "You've reached your limit. Upgrade to Premium to send more photos."
 
 // Shrinks a photo so it uploads quickly on a phone connection (max 1280 px, JPEG).
 export async function compressImage(file: File): Promise<Blob> {

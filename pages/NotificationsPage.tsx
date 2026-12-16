@@ -39,7 +39,7 @@ const CATEGORY_ICON: Record<string, string> = {
   farm_desk: 'leaf',
   farm_weather: 'leaf',
   market_digest: 'cart',
-  farmbot_scan: 'camera',
+  farmbot_scan: 'scan',
 }
 
 export default function NotificationsPage() {

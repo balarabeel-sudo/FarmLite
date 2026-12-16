@@ -44,7 +44,7 @@ export type ScanRow = {
   created_at: string
 }
 
-export type ScanUsage = { used: number; limit: number; premium: boolean; photos: number }
+export type ScanUsage = { used: number; limit: number; premium: boolean; photos: number; trial?: boolean }
 
 export type Question = { key: string; label: string; placeholder?: string; options?: string[] }
 

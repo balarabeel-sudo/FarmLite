@@ -44,6 +44,7 @@ const paths: Record<string, string> = {
   checkCircle: 'M22 11.1V12a10 10 0 1 1-6-9.2M22 4 12 14.1l-3-3',
   filter: 'M4 4h16l-6 8v6l-4 2v-8L4 4Z',
   camera: 'M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Zm8 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+  scan: 'M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10',
   send: 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 15-4.5L23 9M1 15l4.5 4.5A9 9 0 0 0 20.5 15',

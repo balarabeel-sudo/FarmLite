@@ -123,7 +123,10 @@ export default function ScanPage() {
     setError('')
     setPics((cur) => {
       const room = maxPhotos - cur.length
-      if (files.length > room) setError(`You can add up to ${maxPhotos} photos per scan.`)
+      if (files.length > room) {
+        if (usage?.trial) { setUpgrade(true) }
+        else setError(`You can add up to ${maxPhotos} photos per scan.`)
+      }
       return [...cur, ...files.slice(0, Math.max(0, room)).map((file) => ({ id: Math.random().toString(36).slice(2), file, url: URL.createObjectURL(file) }))]
     })
   }
@@ -147,7 +150,7 @@ export default function ScanPage() {
       if (files.length > 0) added = await uploadFarmbotPhotos(user.id, files)
     } catch (e) {
       setBusy(false)
-      if (isPermissionError(e)) { setUpgrade(true); setError('FarmBot Scan is a Premium feature. Upgrade to Premium to scan photos.') }
+      if (isPermissionError(e)) { setUpgrade(true); setError("You've reached your limit. Upgrade to Premium to keep scanning.") }
       else setError('Your photos could not be uploaded. Check your connection and try again.')
       return
     }
@@ -186,7 +189,7 @@ export default function ScanPage() {
 
         {(locked || upgrade) && (
           <div className="scan-upsell">
-            <h3>Unlock FarmBot Scan</h3>
+            <h3>{usage?.trial || upgrade ? "You've reached your limit" : 'Unlock FarmBot Scan'}</h3>
             <p>Take a photo of a sick animal, a crop problem or any farm product, and FarmBot tells you what it is and what to do next.</p>
             <button className="scan-btn" style={{ marginTop: 12, width: '100%' }} onClick={() => navigate('/premium')}>Upgrade to Premium</button>
           </div>
@@ -241,7 +244,7 @@ export default function ScanPage() {
                   </>
                 )}
               </div>
-              <p className="scan-note">Up to {maxPhotos} photos. More angles give a better answer.</p>
+              <p className="scan-note">{usage && !usage.trial ? `Up to ${maxPhotos} photos. ` : ''}More angles give a better answer.</p>
               <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={addFiles} />
               <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={addFiles} />
             </div>

@@ -42,7 +42,7 @@ export type Feature = {
 
 export const USER_FEATURES: Feature[] = [
   { icon: 'bot', title: 'More FarmBot Questions', sub: 'More daily questions and AI assistance', free: 'Limited', premium: 'Pro', live: true, limitKey: 'farmbot_daily_messages', unit: '/day', hideNumbers: true },
-  { icon: 'camera', title: 'FarmBot Photo Questions', sub: 'Send photos of crops, animals and equipment', free: 'No', premium: 'Yes', live: true, limitKey: 'farmbot_photos_per_message', hideNumbers: true },
+  { icon: 'camera', title: 'FarmBot Photo Questions', sub: 'Send photos of crops, animals and equipment', free: 'Limited', premium: 'Yes', live: true },
   { icon: 'box', title: 'Listing Capacity', sub: 'Active marketplace listings', free: '3', premium: '10', live: true, limitKey: 'active_listings' },
   { icon: 'play', title: 'Short Video Posting', sub: 'Post longer short videos (up to 60 seconds)', free: 'Limited', premium: 'Yes (60s)', live: true },
   { icon: 'bars', title: 'Advanced Analytics', sub: 'Track your growth and performance', free: 'No', premium: 'Yes', live: true },
