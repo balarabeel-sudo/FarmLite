@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { supabase } from '../../supabaseClient'
 import AdminLayout from '../AdminLayout'
+import ImageUploader from '../../ImageUploader'
 import { useStaff } from '../AdminStaffContext'
 
 const A = {
@@ -18,13 +19,14 @@ type Row = {
   status: NStatus; scheduled_at: string | null; sent_at: string | null
   targeted_count: number | null; delivered_count: number | null; failed_count: number | null; failure_reason: string | null
   created_by_name: string | null; created_at: string; send_email?: boolean; send_in_app?: boolean
+  image_url?: string | null
 }
 type Delivery = {
   targeted: number | null; delivered: number | null; failed: number | null; read: number
   in_app?: boolean; email?: boolean; email_sent?: number; email_failed?: number; email_pending?: number; email_skipped?: number
 }
 type Picked = { user_id: string; name: string; username: string | null }
-type Form = { title: string; message: string; type: string; audience: string; users: Picked[]; communityId: string; delivery: 'now' | 'draft' | 'schedule'; scheduleAt: string; channel: 'in_app' | 'email' | 'both' }
+type Form = { title: string; message: string; type: string; audience: string; users: Picked[]; communityId: string; delivery: 'now' | 'draft' | 'schedule'; scheduleAt: string; channel: 'in_app' | 'email' | 'both'; imageUrl: string }
 type Menu = { id: string; x: number; y: number; up: boolean } | null
 type Confirm = { kind: 'send' | 'delete' | 'unschedule'; row: Row; count?: number | null } | null
 
@@ -54,7 +56,7 @@ const channelLabel = (r: { send_email?: boolean; send_in_app?: boolean }) => {
   const c = rowChannel(r)
   return c === 'both' ? 'In-App + Email' : c === 'email' ? 'Email' : 'In-App'
 }
-const EMPTY_FORM: Form = { title: '', message: '', type: 'system', audience: 'all', users: [], communityId: '', delivery: 'now', scheduleAt: '', channel: 'in_app' }
+const EMPTY_FORM: Form = { title: '', message: '', type: 'system', audience: 'all', users: [], communityId: '', delivery: 'now', scheduleAt: '', channel: 'in_app', imageUrl: '' }
 
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -132,10 +134,11 @@ function StatusBadge({ status }: { status: NStatus }) {
 function TypeChip({ type }: { type: string }) {
   return <span style={{ fontSize: 11.5, fontWeight: 600, padding: '2px 8px', borderRadius: 6, border: `1px solid ${A.border}`, color: '#374151', background: A.surface, whiteSpace: 'nowrap' }}>{typeLabel(type)}</span>
 }
-function Preview({ title, message }: { title: string; message: string }) {
+function Preview({ title, message, image }: { title: string; message: string; image?: string }) {
   return (
     <div style={{ background: A.bg, border: `1px solid ${A.border}`, borderRadius: 10, padding: 12 }}>
-      <p style={{ fontSize: 11.5, fontWeight: 700, color: A.textMuted, marginBottom: 8 }}>Preview (in-app)</p>
+      <p style={{ fontSize: 11.5, fontWeight: 700, color: A.textMuted, marginBottom: 8 }}>{image ? 'Preview (the photo appears in the email only)' : 'Preview (in-app)'}</p>
+      {image && <img src={image} alt="" style={{ display: 'block', width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 8, marginBottom: 8 }} />}
       <div style={{ background: A.surface, border: `1px solid ${A.border}`, borderRadius: 12, padding: '12px 14px', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <span style={{ width: 36, height: 36, borderRadius: '50%', background: A.greenTint, color: A.green, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="bell" size={17} /></span>
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -231,6 +234,7 @@ export default function NotificationsPage() {
   const [editor, setEditor] = useState<{ id: string | null } | null>(null)
   const [form, setForm] = useState<Form>(EMPTY_FORM)
   const [formError, setFormError] = useState('')
+  const [uploading, setUploading] = useState(false)
   const [groups, setGroups] = useState<{ id: string; name: string }[]>([])
   const [userQuery, setUserQuery] = useState('')
   const [userHits, setUserHits] = useState<Picked[]>([])
@@ -374,7 +378,7 @@ export default function NotificationsPage() {
     }
     setForm({
       title: r.title, message: r.message, type: r.type, audience: r.audience, users, communityId: r.audience_params.community_id || '',
-      delivery: r.status === 'scheduled' ? 'schedule' : 'draft', scheduleAt: r.scheduled_at ? toLocalInput(new Date(r.scheduled_at)) : '', channel: rowChannel(r),
+      delivery: r.status === 'scheduled' ? 'schedule' : 'draft', scheduleAt: r.scheduled_at ? toLocalInput(new Date(r.scheduled_at)) : '', channel: rowChannel(r), imageUrl: r.image_url || '',
     })
     setFormError(''); setUserQuery(''); setUserHits([]); setAudCount(null)
     setEditor({ id: r.id })
@@ -395,18 +399,25 @@ export default function NotificationsPage() {
   }
 
   const saveForm = async (as: 'draft' | 'scheduled') => {
-    return rpc(() => supabase.rpc('admin_notification_save', {
+    const saved = await rpc(() => supabase.rpc('admin_notification_save', {
       p_id: editor?.id ?? null, p_title: form.title, p_message: form.message, p_type: form.type, p_audience: form.audience,
       p_params: paramsFromForm(form), p_status: as, p_scheduled_at: as === 'scheduled' ? new Date(form.scheduleAt).toISOString() : null, p_send_email: form.channel !== 'in_app', p_send_in_app: form.channel !== 'email',
-    }), as === 'scheduled' ? 'Notification scheduled' : 'Draft saved')
+    }), '')
+    if (!saved.ok) return saved
+    const id = saved.data as string
+    setEditor({ id }) // if the photo fails, trying again updates this record instead of making a copy
+    const image = form.channel === 'in_app' ? null : form.imageUrl || null
+    const res = await rpc(() => supabase.rpc('admin_notification_set_image', { p_id: id, p_url: image }), as === 'scheduled' ? 'Notification scheduled' : 'Draft saved')
+    if (!res.ok) { refresh(); return res }
+    return saved
   }
 
   const submitForm = async () => {
-    const err = validate()
+    const err = uploading ? 'Wait for the photo to finish uploading.' : validate()
     setFormError(err)
     if (err) return
     if (form.delivery === 'now') {
-      setConfirm({ kind: 'send', row: { id: editor?.id || '', code: '', title: form.title.trim(), message: form.message.trim(), type: form.type, audience: form.audience, audience_params: paramsFromForm(form), audience_label: audienceLabel(form, groups), status: 'draft', scheduled_at: null, sent_at: null, targeted_count: null, delivered_count: null, failed_count: null, failure_reason: null, created_by_name: null, created_at: new Date().toISOString(), send_email: form.channel !== 'in_app', send_in_app: form.channel !== 'email' }, count: audCount })
+      setConfirm({ kind: 'send', row: { id: editor?.id || '', code: '', title: form.title.trim(), message: form.message.trim(), type: form.type, audience: form.audience, audience_params: paramsFromForm(form), audience_label: audienceLabel(form, groups), status: 'draft', scheduled_at: null, sent_at: null, targeted_count: null, delivered_count: null, failed_count: null, failure_reason: null, created_by_name: null, created_at: new Date().toISOString(), send_email: form.channel !== 'in_app', send_in_app: form.channel !== 'email', image_url: form.channel === 'in_app' ? null : form.imageUrl || null }, count: audCount })
       return
     }
     const res = await saveForm(form.delivery === 'schedule' ? 'scheduled' : 'draft')
@@ -665,6 +676,7 @@ export default function NotificationsPage() {
               <div className="nt-box">
                 <p style={{ fontSize: 14, fontWeight: 800, color: A.text, wordBreak: 'break-word' }}>{sel.title}</p>
                 <p style={{ fontSize: 13, color: A.text, lineHeight: 1.6, marginTop: 6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{sel.message}</p>
+                {sel.send_email && sel.image_url && <img src={sel.image_url} alt="Email photo" style={{ display: 'block', width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 8, marginTop: 10 }} />}
               </div>
 
               <span className="nt-label">Details</span>
@@ -826,6 +838,13 @@ export default function NotificationsPage() {
                 </p>
               </div>
 
+              {form.channel !== 'in_app' && (
+                <div>
+                  <span className="nt-label">Email photo (optional)</span>
+                  <ImageUploader folder="notifications" max={1} value={form.imageUrl ? [form.imageUrl] : []} onChange={(urls) => setForm((f) => ({ ...f, imageUrl: urls[0] || '' }))} onBusyChange={setUploading} />
+                </div>
+              )}
+
               <div>
                 <span className="nt-label">Delivery</span>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -840,12 +859,12 @@ export default function NotificationsPage() {
                 )}
               </div>
 
-              <Preview title={form.title} message={form.message} />
+              <Preview title={form.title} message={form.message} image={form.channel === 'in_app' ? '' : form.imageUrl} />
               {formError && <p style={{ fontSize: 12.5, color: A.red }}>{formError}</p>}
             </div>
             <div style={{ padding: '14px 20px', borderTop: `1px solid ${A.border}`, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button className="nt-btn" disabled={busy} onClick={() => setEditor(null)}>Cancel</button>
-              <button className="nt-btn primary" disabled={busy} onClick={submitForm}>
+              <button className="nt-btn primary" disabled={busy || uploading} onClick={submitForm}>
                 {busy ? 'Working...' : form.delivery === 'now' ? 'Review & Send' : form.delivery === 'schedule' ? 'Schedule Notification' : 'Save Draft'}
               </button>
             </div>
@@ -863,6 +882,7 @@ export default function NotificationsPage() {
                   <div className="nt-kv"><span>Title</span><span>{confirm.row.title}</span></div>
                   <div className="nt-kv"><span>Audience</span><span>{confirm.row.audience_label || '-'}</span></div>
                   <div className="nt-kv"><span>Channels</span><span>{channelLabel(confirm.row)}</span></div>
+                  {confirm.row.send_email && confirm.row.image_url && <div className="nt-kv"><span>Email photo</span><span>Attached</span></div>}
                   <div className="nt-kv"><span>Targeted users</span><span>{confirm.count === null || confirm.count === undefined ? 'Not available' : confirm.count.toLocaleString()}</span></div>
                 </div>
                 <p style={{ fontSize: 12.5, color: A.textMuted, lineHeight: 1.5, marginBottom: 16 }}>It will be sent right away and cannot be unsent.</p>
