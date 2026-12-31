@@ -109,6 +109,7 @@ import AdminFinanceCheckPage from './admin/pages/FinanceCheckPage'
 import MaintenanceGate from './MaintenanceGate'
 import PresenceTracker from './PresenceTracker'
 import DesktopSidebar from './DesktopSidebar'
+import { NewYearCelebration } from './NewYear'
 
 // The logo animation is for opening the app, not for every reload: it plays once per visit.
 function splashAlreadySeen(): boolean {
@@ -130,6 +131,7 @@ function App() {
             </div>
           )}
           <MaintenanceGate>
+          <NewYearCelebration />
           <PullToRefresh>
           {(refreshKey) => (
           <Routes key={refreshKey}>

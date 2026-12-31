@@ -18,6 +18,7 @@ import SponsoredCard from '../SponsoredCard'
 import PeopleSuggestions from '../PeopleSuggestions'
 import { LoadMoreButton } from '../shared'
 import VideoHook from '../VideoHook'
+import { NewYearBanner, NewYearMark } from '../NewYear'
 import type { AdData } from '../SponsoredCard'
 
 const COLORS = {
@@ -264,6 +265,7 @@ export default function HomePage() {
       <Header unreadNotifications={unreadNotifications} profileImage={profile?.profile_image || null} />
 
       <div style={{ padding: '14px 12px 16px' }}>
+        <NewYearBanner />
         <SectionTitle title={t('quickActions')} />
         {loading ? (
           <QuickActionsSkeleton />
@@ -478,7 +480,9 @@ function Header({ unreadNotifications, profileImage }: { unreadNotifications: nu
       background: COLORS.card, position: 'sticky', top: 0, zIndex: 10, boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <FarmLiteLogo size={32} />
+        <NewYearMark>
+          <FarmLiteLogo size={32} />
+        </NewYearMark>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <IconBadge icon="search" onClick={() => navigate('/search')} />
